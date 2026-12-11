@@ -5,8 +5,10 @@ import { ArrowLeft, Download, MapPin } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Travel | NWACUHO 2027",
-  description: "Plan your trip to NWACUHO 2027 with the full U.S. attendee travel guide, border and customs information, hotel directions, and a downloadable PDF.",
+  description: "Plan your trip to NWACUHO 2027 with travel guidance for attendees coming from Canada and the U.S., hotel directions, and the downloadable U.S. attendee guide.",
 };
+
+const domesticTravel = { id: "traveling-within-canada", title: "Traveling from within Canada" } as const;
 
 const sections = [
   { id: "travel-documents", title: "Travel documents" },
@@ -21,7 +23,7 @@ const canadaEntryUrl = "https://www.canada.ca/en/immigration-refugees-citizenshi
 const usBorderDocumentsUrl = "https://www.help.cbp.gov/s/article/Article-1467?language=en_US";
 const resourceClass = "font-semibold text-[#1F443E] underline underline-offset-4 hover:text-[#315B52]";
 
-function GuideSection({ section, children }: { section: (typeof sections)[number]; children: ReactNode }) {
+function GuideSection({ section, children }: { section: (typeof sections)[number] | typeof domesticTravel; children: ReactNode }) {
   return (
     <section id={section.id} aria-labelledby={section.id + "-heading"} className="scroll-mt-4 rounded-2xl border border-[#DAE4DE] bg-white p-6 shadow-sm sm:p-8">
       <h2 id={section.id + "-heading"} className="font-serif text-2xl font-semibold text-[#1F443E] sm:text-3xl">{section.title}</h2>
@@ -59,15 +61,15 @@ export default function TravelPage() {
             download="NWACUHO_2027_US_Attendee_Travel_Guide.pdf"
             className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#F1E9DA] px-5 py-3 text-sm font-semibold text-[#1F443E] hover:bg-white"
           >
-            <Download size={18} aria-hidden="true" /> Download the travel guide (PDF)
+            <Download size={18} aria-hidden="true" /> Download the U.S. travel guide (PDF)
           </a>
         </header>
 
         <div className="grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
           <nav aria-labelledby="guide-navigation" className="rounded-2xl border border-[#DAE4DE] bg-white p-5 lg:sticky lg:top-5">
-            <h2 id="guide-navigation" className="font-semibold text-[#1F443E]">U.S. attendee travel guide</h2>
+            <h2 id="guide-navigation" className="font-semibold text-[#1F443E]">Travel guide</h2>
             <ul className="mt-2">
-              {sections.map(({ id, title }) => (
+              {[domesticTravel, ...sections].map(({ id, title }) => (
                 <li key={id}>
                   <a href={`#${id}`} className="flex min-h-11 items-center py-2 text-sm text-[#315B52] hover:underline">{title}</a>
                 </li>
@@ -76,6 +78,38 @@ export default function TravelPage() {
           </nav>
 
           <div className="space-y-6">
+            <GuideSection section={domesticTravel}>
+              <p>If your entire trip stays within Canada, use the domestic travel guidance below. If your itinerary connects through the U.S. or crosses the border by road, check the entry and return requirements for that route.</p>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Topic title="Fly to Vancouver (YVR)">
+                  <p>Bring acceptable ID for a domestic flight and use the same name on your ticket. From YVR, take the Canada Line to Vancouver City Centre, then walk or take a short transit or taxi ride to the hotel.</p>
+                  <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                    <li><a href="https://travel.gc.ca/air/identification-requirements" className={resourceClass}>Domestic flight ID requirements</a></li>
+                    <li><a href="https://www.yvr.ca/en/passengers/transportation/public-transportation" className={resourceClass}>YVR airport transit</a></li>
+                  </ul>
+                </Topic>
+                <Topic title="Take a ferry from Vancouver Island">
+                  <p>From Victoria, take Swartz Bay to Tsawwassen. From Nanaimo, check Departure Bay to Horseshoe Bay or Duke Point to Tsawwassen. Check sailing times and reservation options, and plan your transfer from the mainland terminal to downtown Vancouver.</p>
+                  <p><a href="https://www.bcferries.com/current-conditions/departures" className={resourceClass}>BC Ferries routes and departures</a></p>
+                </Topic>
+                <Topic title="Drive to Vancouver">
+                  <p>Check DriveBC for road and weather conditions, especially if your route crosses a mountain pass. February falls within the winter tire requirement period on designated B.C. routes. Check the hotel’s parking options before you leave.</p>
+                  <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                    <li><a href="https://www.drivebc.ca/" className={resourceClass}>DriveBC road conditions</a></li>
+                    <li><a href="https://www2.gov.bc.ca/gov/content/transportation/driving-and-cycling/traveller-information/seasonal/winter-driving/winter-tires-and-chains" className={resourceClass}>B.C. winter tire requirements</a></li>
+                  </ul>
+                </Topic>
+                <Topic title="Arrive by train or local transit">
+                  <p>VIA Rail’s Canadian serves Vancouver’s Pacific Central Station. Check the schedule for your travel dates before booking. If you’re coming from Metro Vancouver or transferring from the station, use TransLink to plan your trip to the hotel at 1000 Burrard Street.</p>
+                  <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                    <li><a href="https://www.viarail.ca/en/plan/train-schedules/vancouver-jasper-winnipeg-toronto" className={resourceClass}>VIA Rail schedule</a></li>
+                    <li><a href="https://www.translink.ca/" className={resourceClass}>TransLink trip planning</a></li>
+                  </ul>
+                </Topic>
+              </div>
+              <p>Use the <a href="#getting-to-the-conference" className={resourceClass}>conference hotel and booking information</a> to plan your stay. Registration prices are listed in U.S. dollars and the hotel rate is listed in Canadian dollars.</p>
+            </GuideSection>
+
             <GuideSection section={sections[0]}>
               <dl className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl bg-[#EDF3F0] p-4">
@@ -197,11 +231,11 @@ export default function TravelPage() {
 
             <GuideSection section={sections[4]}>
               <ul className="list-disc space-y-2 pl-5">
-                <li>Verify each traveler’s documents for entry to Canada and return to the U.S.</li>
+                <li>Verify ID for your travel method. If your itinerary crosses the border, check documents for both directions.</li>
                 <li>Save your NWACUHO registration, hotel confirmation, and return itinerary.</li>
                 <li>Confirm your airport or station transfer, parking, or accessibility arrangements.</li>
                 <li>Check Canadian-dollar expenses, your mobile plan, health coverage, and reimbursement rules.</li>
-                <li>Check customs restrictions and current road, border, or flight conditions.</li>
+                <li>Check current road, sailing, or flight conditions and any customs rules for your route.</li>
               </ul>
             </GuideSection>
           </div>
