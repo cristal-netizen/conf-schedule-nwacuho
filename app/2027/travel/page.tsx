@@ -1,11 +1,43 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, Download, ExternalLink, MapPin } from "lucide-react";
+import { ArrowLeft, Download, MapPin } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Travel | NWACUHO 2027",
-  description: "Border documents, Vancouver transportation, and the downloadable U.S. attendee travel guide for NWACUHO 2027.",
+  description: "Plan your trip to NWACUHO 2027 with the full U.S. attendee travel guide, border and customs information, hotel directions, and a downloadable PDF.",
 };
+
+const sections = [
+  { id: "travel-documents", title: "Travel documents" },
+  { id: "customs-and-special-cases", title: "Customs and special cases" },
+  { id: "getting-to-the-conference", title: "Getting to the conference" },
+  { id: "during-your-stay", title: "During your stay" },
+  { id: "before-you-leave", title: "Before you leave" },
+] as const;
+
+const conferenceUrl = "https://nwacuho.org/page/AnnualConference";
+const canadaEntryUrl = "https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/check-visa-eta.html";
+const usBorderDocumentsUrl = "https://www.help.cbp.gov/s/article/Article-1467?language=en_US";
+const resourceClass = "font-semibold text-[#1F443E] underline underline-offset-4 hover:text-[#315B52]";
+
+function GuideSection({ section, children }: { section: (typeof sections)[number]; children: ReactNode }) {
+  return (
+    <section id={section.id} aria-labelledby={section.id + "-heading"} className="scroll-mt-4 rounded-2xl border border-[#DAE4DE] bg-white p-6 shadow-sm sm:p-8">
+      <h2 id={section.id + "-heading"} className="font-serif text-2xl font-semibold text-[#1F443E] sm:text-3xl">{section.title}</h2>
+      <div className="mt-5 space-y-5 text-sm leading-relaxed text-slate-700">{children}</div>
+    </section>
+  );
+}
+
+function Topic({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="text-base font-semibold text-[#1F443E]">{title}</h3>
+      {children}
+    </div>
+  );
+}
 
 export default function TravelPage() {
   return (
@@ -22,46 +54,157 @@ export default function TravelPage() {
             <MapPin size={18} className="shrink-0" aria-hidden="true" />
             <span>Sheraton Vancouver Wall Centre · 1000 Burrard Street, Vancouver, B.C.</span>
           </p>
-        </header>
-
-        <section aria-labelledby="us-travel-guide" className="rounded-2xl border border-[#DAE4DE] bg-white p-6 shadow-sm sm:p-8">
-          <h2 id="us-travel-guide" className="font-serif text-2xl font-semibold text-[#1F443E]">U.S. attendee travel guide</h2>
-          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">
-            Find out what to bring to the border, how to get to the conference hotel, and what to check before you leave. The PDF includes customs guidance, hotel information, and a pre-trip checklist.
-          </p>
           <a
             href="/2027/nwacuho-us-attendee-travel-guide.pdf"
             download="NWACUHO_2027_US_Attendee_Travel_Guide.pdf"
-            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1F443E] px-5 py-3 text-sm font-semibold text-white hover:bg-[#315B52]"
+            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#F1E9DA] px-5 py-3 text-sm font-semibold text-[#1F443E] hover:bg-white"
           >
             <Download size={18} aria-hidden="true" /> Download the travel guide (PDF)
           </a>
-        </section>
+        </header>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <section aria-labelledby="border-documents" className="rounded-2xl border border-[#DAE4DE] bg-white p-6">
-            <h2 id="border-documents" className="font-serif text-xl font-semibold text-[#1F443E]">Crossing the border</h2>
-            <ul className="mt-3 space-y-3 text-sm leading-relaxed text-slate-600">
-              <li><strong>Flying as a U.S. citizen.</strong> Bring a valid U.S. passport book.</li>
-              <li><strong>Crossing by land or water as a U.S. citizen.</strong> Bring a valid passport book, passport card, or qualifying state-issued Enhanced Driver’s License or Enhanced ID, such as Washington’s. A standard REAL ID does not qualify. Check requirements with your train, ferry, or cruise operator.</li>
-              <li><strong>Traveling on another passport or with a U.S. green card.</strong> Check the entry documents for your status and travel method, and verify your documents for returning to the U.S.</li>
+        <div className="grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+          <nav aria-labelledby="guide-navigation" className="rounded-2xl border border-[#DAE4DE] bg-white p-5 lg:sticky lg:top-5">
+            <h2 id="guide-navigation" className="font-semibold text-[#1F443E]">U.S. attendee travel guide</h2>
+            <ul className="mt-2">
+              {sections.map(({ id, title }) => (
+                <li key={id}>
+                  <a href={`#${id}`} className="flex min-h-11 items-center py-2 text-sm text-[#315B52] hover:underline">{title}</a>
+                </li>
+              ))}
             </ul>
-            <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/check-visa-eta.html" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#1F443E] underline underline-offset-4">
-              Check Canada’s entry requirements <ExternalLink size={15} aria-hidden="true" />
-            </a>
-          </section>
+          </nav>
 
-          <section aria-labelledby="vancouver-transportation" className="rounded-2xl border border-[#DAE4DE] bg-white p-6">
-            <h2 id="vancouver-transportation" className="font-serif text-xl font-semibold text-[#1F443E]">Getting to the hotel</h2>
-            <ul className="mt-3 space-y-3 text-sm leading-relaxed text-slate-600">
-              <li><strong>From YVR.</strong> Take the Canada Line to Vancouver City Centre and continue to the hotel on foot, by local transit, or by taxi.</li>
-              <li><strong>By Amtrak Cascades.</strong> Arrive at Pacific Central Station and take local transit or a taxi to the hotel.</li>
-              <li><strong>Driving from Washington.</strong> Check border wait times, road conditions, and parking before leaving.</li>
-            </ul>
-            <Link href="/2027/venue" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#1F443E] underline underline-offset-4">
-              See hotel and venue details
-            </Link>
-          </section>
+          <div className="space-y-6">
+            <GuideSection section={sections[0]}>
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl bg-[#EDF3F0] p-4">
+                  <dt className="font-semibold text-[#1F443E]">U.S. citizen flying to Canada</dt>
+                  <dd className="mt-2">Bring a valid U.S. passport book for each traveler, including children. U.S. citizens do not need a Canadian visitor visa or an electronic travel authorization (eTA) for a short visit.</dd>
+                </div>
+                <div className="rounded-xl bg-[#EDF3F0] p-4">
+                  <dt className="font-semibold text-[#1F443E]">U.S. citizen crossing by land or water</dt>
+                  <dd className="mt-2">Bring a valid passport book, passport card, or qualifying state-issued Enhanced Driver’s License (EDL) or Enhanced ID (EID), such as Washington’s. A standard REAL ID does not qualify. Check requirements with your train, ferry, or cruise operator. Carry a passport book if you may need to fly home.</dd>
+                </div>
+                <div className="rounded-xl bg-[#EDF3F0] p-4">
+                  <dt className="font-semibold text-[#1F443E]">U.S. green card holder</dt>
+                  <dd className="mt-2">Bring your valid passport and U.S. green card or accepted proof of status. For direct land or water entry from the U.S., Canada accepts a valid green card or equivalent proof alone. U.S. lawful permanent residents do not need a Canadian visa or eTA.</dd>
+                </div>
+                <div className="rounded-xl bg-[#EDF3F0] p-4">
+                  <dt className="font-semibold text-[#1F443E]">U.S. resident with another status</dt>
+                  <dd className="mt-2">Check Canadian entry requirements for your nationality and travel method. Verify the documents you need to return to the U.S. before booking.</dd>
+                </div>
+              </dl>
+              <Topic title="At the border">
+                <p>Keep your NWACUHO registration confirmation, hotel address, travel dates, and return plans handy. If asked why you’re visiting, explain that you’re attending the NWACUHO Annual Conference in Vancouver and give the dates of your stay.</p>
+              </Topic>
+              <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                <li><a href={canadaEntryUrl} className={resourceClass}>Canada’s entry checker</a></li>
+                <li><a href="https://www.cbsa-asfc.gc.ca/travel-voyage/td-dv-eng.html" className={resourceClass}>Canadian border ID</a></li>
+                <li><a href="https://dol.wa.gov/id-cards/enhanced-id-card-eid/get-enhanced-id-card-eid" className={resourceClass}>Washington Enhanced ID</a></li>
+                <li><a href={usBorderDocumentsUrl} className={resourceClass}>U.S. border documents</a></li>
+              </ul>
+            </GuideSection>
+
+            <GuideSection section={sections[1]}>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Topic title="Entering Canada">
+                  <p>Declare food, plants, animal products, firearms, and other weapons. Check restrictions before packing. Report currency and monetary instruments totaling C$10,000 or more, or the foreign equivalent, when entering or leaving Canada.</p>
+                  <p><a href="https://cbsa-asfc.gc.ca/travel-voyage/signage-signalisation-eng.html" className={resourceClass}>Canadian customs declarations</a></p>
+                </Topic>
+                <Topic title="Returning to the U.S.">
+                  <p>Declare purchases and agricultural items, including food and plants. Keep receipts handy. If you’re driving, confirm port hours and check wait times in the direction you’re traveling.</p>
+                  <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                    <li><a href="https://www.help.cbp.gov/s/article/Article-1448?language=en_US" className={resourceClass}>U.S. food rules</a></li>
+                    <li><a href="https://www.cbsa-asfc.gc.ca/bwt-taf/menu-eng.html" className={resourceClass}>Canada-bound waits</a></li>
+                    <li><a href="https://bwt.cbp.gov/" className={resourceClass}>U.S.-bound waits</a></li>
+                  </ul>
+                </Topic>
+                <Topic title="Cannabis and CBD">
+                  <p>Keep cannabis, edibles, oils, and CBD products out of your luggage and vehicle. Canadian border restrictions apply in both directions.</p>
+                  <p><a href="https://www.cbsa-asfc.gc.ca/travel-voyage/cannabis-eng.html" className={resourceClass}>Cannabis border rules</a></p>
+                </Topic>
+                <Topic title="Traveling with children">
+                  <p>For entry to Canada, a child traveling with one parent or another adult should carry a consent letter from the parent or guardian who is staying home, plus relevant custody papers. For return to the U.S. by land or sea, U.S. citizens under 16 may use an original or copy of their U.S. birth certificate. Check Canada’s and your carrier’s requirements separately.</p>
+                  <p><a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/minor-children-travelling-canada.html" className={resourceClass}>Canada’s guidance for minors</a></p>
+                </Topic>
+                <Topic title="Traveling with pets">
+                  <p>Check Canada’s entry rules for your pet and your carrier’s requirements. Complete a CDC Dog Import Form for each dog returning to the U.S. and check the requirements for its recent travel history.</p>
+                  <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                    <li><a href="https://inspection.canada.ca/en/travelling-pets-food-plants/travelling-pets" className={resourceClass}>Canada’s pet entry rules</a></li>
+                    <li><a href="https://www.cdc.gov/importation/dogs/dog-import-form-instructions.html" className={resourceClass}>CDC Dog Import Form</a></li>
+                  </ul>
+                </Topic>
+                <Topic title="Prior DUI or other conviction">
+                  <p>A conviction can affect admissibility to Canada. Check Canadian immigration guidance before paying for travel.</p>
+                  <p><a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/admissibility-enforcement/overcome-criminal-convictions/impaired-driving.html" className={resourceClass}>Impaired-driving convictions</a></p>
+                </Topic>
+              </div>
+              <div className="rounded-xl bg-[#EDF3F0] p-4">
+                <Topic title="Attending, presenting, or exhibiting">
+                  <p>Conference attendance can qualify as a business visit. Presenters and exhibitors should carry their confirmation or invitation. If you’ll provide services or do paid work in Canada, check the rules for your specific activities before you travel.</p>
+                  <p><a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/business/visitors-events-conferences.html" className={resourceClass}>Conference and business visitors</a></p>
+                </Topic>
+              </div>
+            </GuideSection>
+
+            <GuideSection section={sections[2]}>
+              <div className="rounded-xl bg-[#EDF3F0] p-4">
+                <Topic title="Conference hotel">
+                  <p>Sheraton Vancouver Wall Centre, 1000 Burrard Street, Vancouver, B.C. NWACUHO lists the conference rate at C$229 per night and a January 14, 2027 booking deadline. Check-in is at 4 p.m. and checkout is at 11 a.m. Request accessible room features when you reserve.</p>
+                  <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                    <li><a href={conferenceUrl} className={resourceClass}>Conference and hotel booking</a></li>
+                    <li><Link href="/2027/venue" className={resourceClass}>Hotel and venue details</Link></li>
+                  </ul>
+                </Topic>
+              </div>
+              <Topic title="Fly into Vancouver International Airport (YVR)">
+                <p>Take the Canada Line to Vancouver City Centre. The train reaches downtown in under 30 minutes. Budget for the airport transit surcharge and allow time to walk, take local transit, or get a taxi to the hotel. On the way home, allow time for U.S. customs and immigration at YVR before boarding.</p>
+                <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                  <li><a href="https://www.yvr.ca/en/passengers/transportation/public-transportation" className={resourceClass}>YVR airport transit</a></li>
+                  <li><a href="https://www.cbp.gov/travel/preclearance" className={resourceClass}>U.S. airport preclearance</a></li>
+                </ul>
+              </Topic>
+              <Topic title="Take Amtrak Cascades from Seattle">
+                <p>Book to Pacific Central Station in Vancouver, B.C., then take local transit or a taxi to the hotel. Check Amtrak’s international check-in and document requirements in both directions.</p>
+                <p><a href="https://www.amtrak.com/crossing-the-us-canadian-border" className={resourceClass}>Amtrak border documents</a></p>
+              </Topic>
+              <Topic title="Drive from Washington">
+                <p>Check conditions at the I-5 Peace Arch and SR 543 Pacific Highway crossings. Bring your driver’s license, registration, and proof of insurance. Confirm Canadian coverage and cross-border permission for rental cars, check hotel parking costs, and review B.C. winter tire rules for your route.</p>
+                <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                  <li><a href="https://apps.wsdot.wa.gov/travel/roads-bridges/border-crossings" className={resourceClass}>WSDOT border cameras</a></li>
+                  <li><a href="https://www2.gov.bc.ca/gov/content/transportation/driving-and-cycling/traveller-information/seasonal/winter-driving/winter-tires-and-chains" className={resourceClass}>B.C. winter driving requirements</a></li>
+                </ul>
+              </Topic>
+            </GuideSection>
+
+            <GuideSection section={sections[3]}>
+              <Topic title="Money and institutional travel">
+                <p>NWACUHO lists registration in U.S. dollars and the hotel rate in Canadian dollars. Budget for taxes and any card fees. Save your itemized hotel folio and transit or parking receipts if your institution requires them for reimbursement.</p>
+              </Topic>
+              <Topic title="Getting around downtown">
+                <p>Check TransLink for fares, trip planning, elevator alerts, and accessible transit information. Pack layers for February weather and allow extra time when walking with luggage or between conference activities in the rain.</p>
+                <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                  <li><a href="https://www.translink.ca/transit-fares" className={resourceClass}>TransLink fares</a></li>
+                  <li><a href="https://www.translink.ca/rider-guide/transit-accessibility" className={resourceClass}>TransLink accessibility</a></li>
+                </ul>
+              </Topic>
+              <Topic title="Mobile service and health">
+                <p>Check whether your U.S. plan includes data, calls, and texts in Canada. Save your hotel address, confirmation, and maps for offline use. Confirm whether your health coverage applies in Canada. Call 911 for emergencies.</p>
+                <p><a href="https://travel.state.gov/en/international-travel/travel-advisories/canada.html" className={resourceClass}>U.S. travel guidance for Canada</a></p>
+              </Topic>
+            </GuideSection>
+
+            <GuideSection section={sections[4]}>
+              <ul className="list-disc space-y-2 pl-5">
+                <li>Verify each traveler’s documents for entry to Canada and return to the U.S.</li>
+                <li>Save your NWACUHO registration, hotel confirmation, and return itinerary.</li>
+                <li>Confirm your airport or station transfer, parking, or accessibility arrangements.</li>
+                <li>Check Canadian-dollar expenses, your mobile plan, health coverage, and reimbursement rules.</li>
+                <li>Check customs restrictions and current road, border, or flight conditions.</li>
+              </ul>
+            </GuideSection>
+          </div>
         </div>
       </div>
     </div>
