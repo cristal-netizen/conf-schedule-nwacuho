@@ -96,10 +96,6 @@ export default async function Conference2027(){
         <div><p className="text-xs font-bold uppercase tracking-widest text-[#4D746D]">Beyond the sessions</p><h2 className="mt-2 font-serif text-3xl font-semibold text-[#1F443E]">Make Vancouver yours.</h2><p className="mt-4 text-sm leading-relaxed text-[#38564E]">Explore the venue, local neighborhoods, and travel resources. More recommendations will be added as the Local Arrangements Committee confirms them.</p><a href={conferenceUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 font-semibold text-[#1F443E] underline underline-offset-4">Official conference information <ExternalLink size={15}/></a><Link href="/2027/travel" className="mt-3 flex w-fit items-center gap-2 font-semibold text-[#1F443E] underline underline-offset-4">Travel to Vancouver <ArrowUpRight size={15}/></Link></div>
         <div className="grid grid-cols-2 gap-3">{[{title:"Venue",subtitle:"Hotel & meeting spaces",Icon:MapPin},{title:"Explore",subtitle:"Vancouver city guide",Icon:Compass},{title:"Community",subtitle:"Boards & opt-in directory",Icon:Users},{title:"Access",subtitle:"Attendee accessibility",Icon:Accessibility}].map(item=><div key={item.title} className="rounded-xl border border-[#D1DED6] bg-white/80 p-4"><item.Icon size={22} className="text-[#4D746D]"/><h3 className="mt-3 font-semibold text-[#1F443E]">{item.title}</h3><p className="mt-1 text-xs text-slate-600">{item.subtitle}</p></div>)}</div>
       </section>
-      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-[#DCE6E0] pt-7 text-sm text-slate-600"><div className="space-y-1">
-        <p>NWACUHO Conference Companion · 2027 Vancouver</p>
-        <p className="text-xs">Built by Cristal P. Visser · CristalOS by Crow &amp; Coil Studio</p>
-      </div><a href={conferenceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#1F443E]">NWACUHO official website <ArrowUpRight size={15}/></a></footer>
     </div>
   </div>;
 }
