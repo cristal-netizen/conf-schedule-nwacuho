@@ -1,20 +1,22 @@
 "use client";
 
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {CheckCircle2,AlertCircle,MailCheck} from "lucide-react";
 
-const AUTH_KEY="nwacuho-2027-attendee-auth-v1";
+import {writeAttendeeSession} from "../../attendeeAuth";
 const api=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export default function ConfirmationPage(){
  const [status,setStatus]=useState<"checking"|"success"|"error">("checking");
  const [detail,setDetail]=useState("Checking your email confirmation…");
+ const confirmationHash=useRef<string | null>(null);
  useEffect(()=>{
   let active=true;
   async function handle(){
-   const hash=new URLSearchParams(window.location.hash.replace(/^#/,""));
+   confirmationHash.current ??= window.location.hash;
+   const hash=new URLSearchParams(confirmationHash.current.replace(/^#/,""));
    // Confirmation URLs can carry access tokens in URL fragments. Never keep them in browser history.
    window.history.replaceState(null,"",window.location.pathname);
    if(hash.get("error")){
@@ -35,7 +37,8 @@ export default function ConfirmationPage(){
     if(!response.ok)throw Error("Unable to validate the confirmed session.");
     const user=await response.json() as {id?:string;email?:string};
     if(!user.id||!user.email)throw Error("Account details were missing.");
-    localStorage.setItem(AUTH_KEY,JSON.stringify({access_token:access,refresh_token:refresh,expires_at:Math.floor(Date.now()/1000)+Math.max(1,expires),user:{id:user.id,email:user.email}}));
+    if(!active)return;
+    writeAttendeeSession({access_token:access,refresh_token:refresh,expires_at:Math.floor(Date.now()/1000)+Math.max(1,expires),user:{id:user.id,email:user.email}});
     if(active){setStatus("success");setDetail("Your email is confirmed and you're signed in. Your conference agenda and Community can now sync to this account.");}
    }catch{
     if(active){setStatus("error");setDetail("We couldn't finish signing in automatically. Your email may still be confirmed. Return to the app and sign in with your email and password.");}
@@ -50,8 +53,7 @@ export default function ConfirmationPage(){
    <p className="mt-5 text-xs font-semibold uppercase tracking-widest text-[#527C68]">NWACUHO 2027</p>
    <h1 className="mt-2 font-serif text-3xl font-semibold text-[#1F443E]">{status==="checking"?"Confirming email":status==="success"?"You're ready to connect":"Confirmation needs attention"}</h1>
    <p role="status" aria-live="polite" className="mt-4 text-sm leading-relaxed text-slate-700">{detail}</p>
-   <div className="mt-7 flex flex-wrap gap-3"><Link href="/2027" className="rounded-lg bg-[#1F443E] px-4 py-2.5 text-sm font-semibold text-white">Go to My Agenda</Link><Link href="/2027/community" className="rounded-lg border border-[#BCD0C3] px-4 py-2.5 text-sm font-semibold text-[#1F443E]">Community sign-in</Link></div>
-   {status==="error"&&<p className="mt-5 text-xs text-slate-600">If you already clicked a link that opened localhost, your email may have been confirmed despite the browser error. Try signing in before requesting another email.</p>}
+   <div className="mt-7 flex flex-wrap gap-3">{status==="error"?<Link href="/2027/account" className="rounded-lg bg-[#1F443E] px-4 py-2.5 text-sm font-semibold text-white">Go to app sign-in</Link>:<><Link href="/2027#schedule" className="rounded-lg bg-[#1F443E] px-4 py-2.5 text-sm font-semibold text-white">Go to My Agenda</Link><Link href="/2027/community" className="rounded-lg border border-[#BCD0C3] px-4 py-2.5 text-sm font-semibold text-[#1F443E]">Go to Community</Link></>}</div>
   </section>
  </main>;
 }

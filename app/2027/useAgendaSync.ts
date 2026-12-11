@@ -1,14 +1,12 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
+import {authCall,authToSession,readAttendeeSession,writeAttendeeSession,type AttendeeSession as Session} from "./attendeeAuth";
 
 const GUEST_KEY="nwacuho-2027-saved-v1";
-const AUTH_KEY="nwacuho-2027-attendee-auth-v1";
 const QUEUE_PREFIX="nwacuho-2027-pending-v1:";
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publicKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-type Account={id:string;email:string};
-type Session={access_token:string;refresh_token:string;expires_at:number;user:Account};
 type Pending=Record<string,boolean>;
 type CloudRow={item_key:string;is_saved:boolean};
 
@@ -32,27 +30,8 @@ function savePending(id:string,items:Pending){
  localStorage.setItem(QUEUE_PREFIX+id,serialized);
  if(localStorage.getItem(QUEUE_PREFIX+id)!==serialized)throw new Error("Offline changes could not be saved.");
 }
-function parseSession(value:unknown):Session|null{
- if(!value||typeof value!=="object")return null;
- const x=value as Record<string,unknown>,u=x.user as Record<string,unknown>|undefined;
- if(typeof x.access_token!=="string"||typeof x.refresh_token!=="string"||typeof x.expires_at!=="number"||typeof u?.id!=="string"||typeof u.email!=="string")return null;
- return {access_token:x.access_token,refresh_token:x.refresh_token,expires_at:x.expires_at,user:{id:u.id,email:u.email}};
-}
 function authHeaders(token?:string):HeadersInit {
  return {apikey:publicKey||"", "Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{})};
-}
-const CONFIRM_URL="https://nwacuho.app/2027/auth/confirmed";
-async function authCall(path:string,body:unknown){
- if(!url||!publicKey)throw new Error("Account syncing is not configured.");
- const response=await fetch(url+"/auth/v1/"+path,{method:"POST",headers:authHeaders(),body:JSON.stringify(body),cache:"no-store"});
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error_description||data.msg||data.message||data.error||"Authentication failed.");
- return data;
-}
-function authToSession(result:Record<string,unknown>):Session|null{
- const u=result.user as Record<string,unknown>|undefined;
- if(typeof result.access_token!=="string"||typeof result.refresh_token!=="string"||typeof u?.id!=="string"||typeof u.email!=="string")return null;
- return {access_token:result.access_token,refresh_token:result.refresh_token,expires_at:Math.floor(Date.now()/1000)+Number(result.expires_in||3600),user:{id:u.id,email:u.email}};
 }
 async function request(path:string,session:Session,init?:RequestInit){
  if(!url||!publicKey)throw new Error("Cloud syncing is not configured.");
@@ -70,7 +49,6 @@ export function useAgendaSync(validIds:string[]){
  const [session,setSession]=useState<Session|null>(null);
  const [status,setStatus]=useState<"loading"|"device"|"syncing"|"synced"|"offline"|"error">("loading");
  const [message,setMessage]=useState("");
- const [authBusy,setAuthBusy]=useState(false);
  const activeRef=useRef<Session|null>(null);
  const savedRef=useRef<string[]>([]);
  const remoteRef=useRef<string[]>([]);
@@ -80,9 +58,9 @@ export function useAgendaSync(validIds:string[]){
  const setAccount=useCallback((s:Session|null)=>{
   activeRef.current=s;setSession(s);
   if(s){
-   try{localStorage.setItem(AUTH_KEY,JSON.stringify(s));}
+   try{writeAttendeeSession(s);}
    catch{setMessage("This browser may not remember your sign-in. Your cloud agenda will still be available when you sign in again.");}
-  }else{try{localStorage.removeItem(AUTH_KEY);}catch{}}
+  }else{try{writeAttendeeSession(null);}catch{}}
  },[]);
  const refresh=useCallback(async(s:Session)=>{
   if(s.expires_at>Date.now()/1000+90)return s;
@@ -145,9 +123,7 @@ export function useAgendaSync(validIds:string[]){
  useEffect(()=>{
   try{setSavedNow(storedList());setStatus("device");}
   catch{setStatus("error");setMessage("Browser storage is unavailable. Sign in when possible to use cloud agenda saving.");}
-  let raw:unknown=null;
-  try{raw=JSON.parse(localStorage.getItem(AUTH_KEY)||"null");}catch{}
-  const old=parseSession(raw);
+  const old=readAttendeeSession();
   if(old){
    activeRef.current=old;setSession(old);setStatus("syncing");
    void syncRef.current();
@@ -184,42 +160,6 @@ export function useAgendaSync(validIds:string[]){
    }
   }catch{setStatus("error");setMessage("Unable to save this change. Your selection was not modified.");}
  }
- async function signIn(email:string,password:string){
-  setAuthBusy(true);setMessage("");
-  try{
-   const result=await authCall("token?grant_type=password",{email:email.trim(),password});
-   const next=authToSession(result);
-   if(!next)throw new Error("Could not establish attendee session.");
-   authRevision.current++;setAccount(next);remoteRef.current=[];setSavedNow([]);
-   setStatus("syncing");await sync();
-   return true;
-  }catch(e){setMessage(e instanceof Error?e.message:"Sign-in failed.");return false;}
-  finally{setAuthBusy(false);}
- }
- async function signUp(email:string,password:string){
-  setAuthBusy(true);setMessage("");
-  try{
-   const result=await authCall("signup?redirect_to="+encodeURIComponent(CONFIRM_URL),{email:email.trim(),password});
-   const next=authToSession(result);
-   if(next){
-    authRevision.current++;setAccount(next);setSavedNow([]);remoteRef.current=[];setStatus("syncing");
-    await sync();
-    return true;
-   }
-   setMessage("Account created. Check your email to confirm your address, then sign in to sync your agenda.");
-   return false;
-  }catch(e){setMessage(e instanceof Error?e.message:"Account creation failed.");return false;}
-  finally{setAuthBusy(false);}
- }
- async function resendConfirmation(email:string){
-  setAuthBusy(true);setMessage("");
-  try{
-   await authCall("resend?redirect_to="+encodeURIComponent(CONFIRM_URL),{email:email.trim(),type:"signup"});
-   setMessage("If this account is awaiting verification, a new confirmation email has been sent. Use the newest link.");
-   return true;
-  }catch(e){setMessage(e instanceof Error?e.message:"Could not resend confirmation.");return false;}
-  finally{setAuthBusy(false);}
- }
  function signOut(){
   authRevision.current++;
   setAccount(null);remoteRef.current=[];
@@ -251,5 +191,5 @@ export function useAgendaSync(validIds:string[]){
    setMessage(count?`Imported ${count} guest selections. Syncing to your account.`:"No additional guest selections to import.");
   }catch{setMessage("Could not access guest selections on this device.");}
  }
- return {saved,loaded,session,status,message,setMessage,authBusy,toggle,signIn,signUp,resendConfirmation,signOut,importItems,mergeGuest,retry:sync};
+ return {saved,loaded,session,status,message,setMessage,toggle,signOut,importItems,mergeGuest,retry:sync};
 }

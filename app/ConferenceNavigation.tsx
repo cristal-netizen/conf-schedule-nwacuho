@@ -3,6 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import {usePathname} from "next/navigation";
+import {useSyncExternalStore} from "react";
+import {accountPath,readAttendeeSession,subscribeToAttendeeSession} from "./2027/attendeeAuth";
 import {CalendarDays,MessageSquare,Users,Settings,MapPin,Building2,Mic2,Compass} from "lucide-react";
 
 const legacy=[
@@ -24,6 +26,7 @@ const modern=[
 
 export default function ConferenceNavigation(){
  const path=usePathname();
+ const signedIn=useSyncExternalStore(subscribeToAttendeeSession,()=>Boolean(readAttendeeSession()),()=>false);
  const isLegacy=path.startsWith("/2026")||["/info","/speakers","/venue","/accessibility"].includes(path);
  const is2027=!isLegacy;
  return <header className="w-full border-b border-[#DDE8E1] bg-white/95 backdrop-blur-sm">
@@ -34,6 +37,12 @@ export default function ConferenceNavigation(){
      <Link href="/2026" aria-current={!is2027?"page":undefined} className={`rounded-lg px-3 py-2 ${!is2027?"bg-[#1F443E] text-white":"text-[#365C4E] hover:bg-white"}`}>2026 · Seattle (archive)</Link>
      <Link href="/2027" aria-current={is2027?"page":undefined} className={`rounded-lg px-3 py-2 ${is2027?"bg-[#1F443E] text-white":"text-[#365C4E] hover:bg-white"}`}>2027 · Vancouver</Link>
     </div>
+    {is2027&&<div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+     {signedIn?<Link href={accountPath} className="inline-flex min-h-11 items-center rounded-lg border border-[#BCD0C3] px-3 text-[#1F443E]" aria-current={path===accountPath?"page":undefined}>App account</Link>:<>
+      <Link href={accountPath} className="inline-flex min-h-11 items-center rounded-lg border border-[#BCD0C3] px-3 text-[#1F443E]">Sign in</Link>
+      <Link href={accountPath+"?mode=create"} className="inline-flex min-h-11 items-center rounded-lg bg-[#1F443E] px-3 text-white hover:bg-[#315B52]">Create app account</Link>
+     </>}
+    </div>}
    </div>
    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
     {is2027?<>{modern.map(({href,label,Icon})=><Link key={href} href={href} aria-current={path===href?"page":undefined} className={`inline-flex items-center gap-1.5 py-1 hover:text-[#2E6B57] ${path===href?"font-bold text-[#1F443E]":"text-slate-600"}`}><Icon size={15}/>{label}</Link>)}<Link href="/admin" className="ml-auto inline-flex items-center gap-1.5 py-1 text-xs text-slate-500 hover:text-[#1F443E]"><Settings size={13}/> Committee</Link></>:legacy.map(({href,label})=><Link key={href} href={href} aria-current={path===href?"page":undefined} className={`py-1 hover:text-[#2E6B57] ${path===href?"font-bold text-[#1F443E]":"text-slate-600"}`}>{label}</Link>)}

@@ -1,31 +1,20 @@
 "use client";
 
-import {FormEvent,useCallback,useEffect,useMemo,useState} from "react";
+import {FormEvent,useCallback,useEffect,useState} from "react";
 import Link from "next/link";
+import {authToSession,readAttendeeSession,writeAttendeeSession,type AttendeeSession as Auth} from "../attendeeAuth";
 import {ArrowLeft,Users,MessageSquare,Flag,Send,ShieldCheck,RefreshCw,UserRound,EyeOff} from "lucide-react";
 
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const apiKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const AUTH_KEY="nwacuho-2027-attendee-auth-v1";
-const CONFIRM_URL="https://nwacuho.app/2027/auth/confirmed";
 const CONFERENCE_ID="657785cf-4ce8-405c-9a52-24268b9d37d7";
-type Auth={access_token:string;refresh_token:string;expires_at:number;user:{id:string;email:string}};
 type Profile={user_id:string;display_name:string;institution:string|null;role_title:string|null;interests:string|null;directory_opt_in:boolean};
 type Post={id:string;author_id:string;category:string;title:string;body:string;parent_id:string|null;status:string;created_at:string};
 type Report={id:string;post_id:string;reporter_id:string;reason:string};
 const categories=[{key:"general",name:"General discussion",description:"Conference questions, ideas, and conversations"},{key:"introductions",name:"Introductions",description:"Meet colleagues from across the region"},{key:"meetups",name:"Meetups & connections",description:"Organize coffee chats and group activities"},{key:"rideshare",name:"Travel & ride sharing",description:"Coordinate public meetups and transit plans"},{key:"questions",name:"Ask the community",description:"Share your questions and experience"}];
-function parseAuth(raw:unknown):Auth|null {
- if(!raw||typeof raw!=="object")return null;
- const x=raw as Record<string,unknown>,user=x.user as Record<string,unknown>|undefined;
- if(typeof x.access_token!=="string"||typeof x.refresh_token!=="string"||typeof x.expires_at!=="number"||typeof user?.id!=="string"||typeof user.email!=="string")return null;
- return {access_token:x.access_token,refresh_token:x.refresh_token,expires_at:x.expires_at,user:{id:user.id,email:user.email}};
-}
 function displayDate(date:string){return new Date(date).toLocaleString("en-CA",{timeZone:"America/Vancouver",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}
 export default function CommunityPage(){
  const [auth,setAuth]=useState<Auth|null>(null);
- const [email,setEmail]=useState("");
- const [password,setPassword]=useState("");
- const [mode,setMode]=useState<"signin"|"signup">("signin");
  const [conferenceId,setConferenceId]=useState("");
  const [profile,setProfile]=useState<Profile|null>(null);
  const [profiles,setProfiles]=useState<Profile[]>([]);
@@ -57,9 +46,9 @@ export default function CommunityPage(){
  const ensureAuth=useCallback(async(current:Auth):Promise<Auth>=>{
   if(current.expires_at>Date.now()/1000+90)return current;
   const data=await request("/auth/v1/token?grant_type=refresh_token",null,{method:"POST",body:JSON.stringify({refresh_token:current.refresh_token})});
-  const result=parseAuth({...data,expires_at:Math.floor(Date.now()/1000)+Number(data.expires_in||3600)});
+  const result=authToSession(data);
   if(!result)throw new Error("Session expired. Please sign in again.");
-  localStorage.setItem(AUTH_KEY,JSON.stringify(result));setAuth(result);
+  writeAttendeeSession(result);setAuth(result);
   return result;
  },[request]);
  const load=useCallback(async(session:Auth)=>{
@@ -87,33 +76,12 @@ export default function CommunityPage(){
  useEffect(()=>{
   let active=true;
   try{
-   const session=parseAuth(JSON.parse(localStorage.getItem(AUTH_KEY)||"null"));
+   const session=readAttendeeSession();
    if(session){setAuth(session);void load(session).catch((e:Error)=>{if(active)setMessage(e.message);}).finally(()=>{if(active)setLoading(false);});}
    else setLoading(false);
   }catch{setLoading(false);}
   return()=>{active=false;};
  },[load]);
- async function submitAuth(e:FormEvent){
-  e.preventDefault();setBusy(true);setMessage("");
-  try{
-   const path=mode==="signin"?"token?grant_type=password":"signup?redirect_to="+encodeURIComponent(CONFIRM_URL);
-   const data=await request("/auth/v1/"+path,null,{method:"POST",body:JSON.stringify({email:email.trim(),password})});
-   const session=parseAuth({...data,expires_at:Math.floor(Date.now()/1000)+Number(data.expires_in||3600)});
-   setPassword("");
-   if(session){
-    localStorage.setItem(AUTH_KEY,JSON.stringify(session));setAuth(session);await load(session);
-    setMessage("Signed in to the NWACUHO community.");
-   }else setMessage("Check your email for confirmation, then sign in.");
-  }catch(e){setMessage(e instanceof Error?e.message:"Sign-in failed.");}
-  finally{setBusy(false);}
- }
- async function resendConfirmation(){
-  if(!email.trim()){setMessage("Enter your email address to resend confirmation.");return;}
-  setBusy(true);setMessage("");
-  try{await request("/auth/v1/resend?redirect_to="+encodeURIComponent(CONFIRM_URL),null,{method:"POST",body:JSON.stringify({type:"signup",email:email.trim()})});setMessage("If this account is awaiting confirmation, a fresh email has been sent. Open the newest link.");}
-  catch(e){setMessage(e instanceof Error?e.message:"Could not resend email.");}
-  finally{setBusy(false);}
- }
  async function saveProfile(e:FormEvent){
   e.preventDefault();if(!auth||!conferenceId)return;
   setBusy(true);setMessage("");
@@ -168,7 +136,7 @@ export default function CommunityPage(){
   }catch(e){setMessage(e instanceof Error?e.message:"Moderation failed.");}
   finally{setBusy(false);}
  }
- function signOut(){try{localStorage.removeItem(AUTH_KEY);}catch{}setAuth(null);setProfile(null);setPosts([]);setProfiles([]);setReports([]);setMessage("Signed out.");}
+ function signOut(){try{writeAttendeeSession(null);}catch{}setAuth(null);setProfile(null);setPosts([]);setProfiles([]);setReports([]);setMessage("Signed out.");}
  const currentThread=posts.find(p=>p.id===selected&&p.parent_id===null);
  const replies=posts.filter(p=>p.parent_id===selected);
  const threads=posts.filter(p=>p.parent_id===null&&p.category===category&&(moderator||p.status==="visible")&&(!search.trim()||p.title.toLowerCase().includes(search.toLowerCase())||p.body.toLowerCase().includes(search.toLowerCase())));
@@ -180,11 +148,10 @@ export default function CommunityPage(){
   {message&&<p role="status" aria-live="polite" className="rounded-xl border bg-white p-3 text-sm text-[#1F443E]">{message}</p>}
   {loading?<p className="rounded-xl bg-white p-6">Loading community…</p>:!auth?
    <section className="max-w-lg rounded-2xl border bg-white p-6"><h2 className="text-2xl font-semibold text-[#1F443E]">Sign in to participate</h2><p className="mt-2 text-sm text-slate-600">Use the same attendee account you use for My Agenda. Guest browsing is available on the conference homepage, but community discussions require sign-in.</p>
-    <form onSubmit={submitAuth} className="mt-5 space-y-3">
-     <label className="block text-sm font-medium">Email<input required type="email" autoComplete="email" className="mt-1 w-full rounded-lg border p-3 text-base" value={email} onChange={e=>setEmail(e.target.value)}/></label>
-     <label className="block text-sm font-medium">Password<input required minLength={6} type="password" autoComplete={mode==="signin"?"current-password":"new-password"} className="mt-1 w-full rounded-lg border p-3 text-base" value={password} onChange={e=>setPassword(e.target.value)}/></label>
-     <div className="flex flex-wrap items-center gap-3"><button disabled={busy} className="rounded-lg bg-[#1F443E] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy?"Connecting…":mode==="signin"?"Sign in":"Create account"}</button><button type="button" onClick={()=>setMode(mode==="signin"?"signup":"signin")} className="text-sm font-medium text-[#1F443E] underline">{mode==="signin"?"Create an account":"Already have an account?"}</button><button type="button" disabled={busy} onClick={()=>void resendConfirmation()} className="text-sm font-medium text-[#1F443E] underline disabled:opacity-50">Resend confirmation email</button></div>
-    </form>
+    <div className="mt-5 flex flex-wrap items-center gap-4">
+     <Link href="/2027/account?from=community" className="inline-flex min-h-11 items-center rounded-lg bg-[#1F443E] px-4 py-2.5 text-sm font-semibold text-white">Sign in</Link>
+     <Link href="/2027/account?mode=create&from=community" className="text-sm font-semibold text-[#1F443E] underline underline-offset-4">Create app account</Link>
+    </div>
    </section>:
    <>
     <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-600">Signed in as <strong>{auth.user.email}</strong></p><button onClick={signOut} className="rounded-lg border bg-white px-3 py-2 text-sm">Sign out</button></div>

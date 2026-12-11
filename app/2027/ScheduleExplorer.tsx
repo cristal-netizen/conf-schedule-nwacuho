@@ -1,7 +1,8 @@
 "use client";
 
-import {useEffect,useMemo,useState} from "react";
-import {CalendarDays,Search,Star,Clock3,SlidersHorizontal,Download,Upload,AlertTriangle,CheckCircle2,Cloud,CloudOff,LogIn,LogOut,RefreshCw} from "lucide-react";
+import {useMemo,useState} from "react";
+import Link from "next/link";
+import {CalendarDays,Search,Star,Clock3,SlidersHorizontal,Download,Upload,Cloud,CloudOff,LogIn,LogOut,RefreshCw} from "lucide-react";
 import {useAgendaSync} from "./useAgendaSync";
 import {officialOutline,type ProgramDay,type ProgramItem} from "./officialOutline";
 
@@ -19,17 +20,7 @@ export default function ScheduleExplorer({items=officialOutline,source="outline"
   const [category,setCategory]=useState("all");
   const [query,setQuery]=useState("");
   const agenda=useAgendaSync(items.map(item=>item.id));
-  const {saved,loaded,session,status,message,setMessage,authBusy,toggle,signIn,signUp,resendConfirmation,signOut,importItems,mergeGuest,retry}=agenda;
-  const [email,setEmail]=useState("");
-  const [password,setPassword]=useState("");
-  const [authMode,setAuthMode]=useState<"sign-in"|"sign-up">("sign-in");
-  const [showAccount,setShowAccount]=useState(false);
-  async function submitAuth(e:React.FormEvent){
-    e.preventDefault();
-    const ok=authMode==="sign-in"?await signIn(email,password):await signUp(email,password);
-    setPassword("");
-    if(ok)setShowAccount(false);
-  }
+  const {saved,loaded,session,status,message,setMessage,toggle,signOut,importItems,mergeGuest,retry}=agenda;
   function exportAgenda(){
     if(!loaded)return;
     const chosen=items.filter(item=>saved.includes(item.id)).map(({id,day,start,end,title,category})=>({id,day,start,end,title,category}));
@@ -81,18 +72,11 @@ export default function ScheduleExplorer({items=officialOutline,source="outline"
             <p className="mt-0.5 text-xs text-slate-600">{status==="synced"?"Saved to your account":status==="syncing"?"Syncing to your account…":status==="offline"?"Not yet synced. Changes remain queued on this device.":status==="error"?"Saving needs attention":session?"Account connection ready":"Saved on this device only"}</p></div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {session?<><button type="button" onClick={()=>void retry()} className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9D9D1] px-3 py-2 text-xs font-semibold text-[#1F443E]"><RefreshCw size={14}/> Retry sync</button><button type="button" onClick={signOut} className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9D9D1] px-3 py-2 text-xs font-semibold text-[#1F443E]"><LogOut size={14}/> Sign out</button></>:<button type="button" onClick={()=>setShowAccount(!showAccount)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F443E] px-3 py-2 text-xs font-semibold text-white"><LogIn size={14}/> {showAccount?"Hide sign-in":"Sign in / Create account"}</button>}
+            {session?<><button type="button" onClick={()=>void retry()} className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9D9D1] px-3 py-2 text-xs font-semibold text-[#1F443E]"><RefreshCw size={14}/> Retry sync</button><button type="button" onClick={signOut} className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9D9D1] px-3 py-2 text-xs font-semibold text-[#1F443E]"><LogOut size={14}/> Sign out</button></>:<Link href="/2027/account?from=agenda" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#1F443E] px-3 py-2 text-xs font-semibold text-white"><LogIn size={14} aria-hidden="true"/> App sign-in</Link>}
           </div>
         </div>
         {message&&<p role="status" aria-live="polite" className={`mt-3 rounded-lg p-2 text-xs ${status==="error"||status==="offline"?"bg-amber-50 text-amber-900":"bg-[#E8F2ED] text-[#284E41]"}`}>{message}</p>}
         {session&&<button type="button" onClick={mergeGuest} className="mt-2 text-xs font-semibold text-[#1F443E] underline underline-offset-2">Import selections previously saved as a guest on this device</button>}
-        {!session&&showAccount&&<form onSubmit={submitAuth} className="mt-4 grid gap-3 border-t border-[#D1DED6] pt-4 sm:grid-cols-2">
-          <p className="sm:col-span-2 text-sm font-semibold text-[#1F443E]">{authMode==="sign-in"?"Sign in to your saved agenda":"Create an attendee account"}</p>
-          <label className="text-xs font-medium text-slate-700">Email<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} className="mt-1 w-full rounded-lg border border-[#C9D9D1] bg-white px-3 py-2 text-base"/></label>
-          <label className="text-xs font-medium text-slate-700">Password<input required minLength={6} type="password" autoComplete={authMode==="sign-in"?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value)} className="mt-1 w-full rounded-lg border border-[#C9D9D1] bg-white px-3 py-2 text-base"/></label>
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button disabled={authBusy} className="rounded-lg bg-[#1F443E] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{authBusy?"Connecting…":authMode==="sign-in"?"Sign in":"Create account"}</button><button type="button" onClick={()=>setAuthMode(authMode==="sign-in"?"sign-up":"sign-in")} className="text-xs font-semibold text-[#1F443E] underline">{authMode==="sign-in"?"Need an account? Sign up":"Already registered? Sign in"}</button><button type="button" disabled={authBusy||!email.trim()} onClick={()=>void resendConfirmation(email)} className="text-xs font-semibold text-[#1F443E] underline disabled:opacity-50">Resend confirmation email</button></div>
-          <p className="text-xs leading-relaxed text-slate-600 sm:col-span-2">Accounts sync your approved conference sessions across browsers and devices once online. Email confirmation may be required. Guests can still browse and save locally.</p>
-        </form>}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" onClick={exportAgenda} disabled={!loaded||saved.length===0} className="inline-flex items-center gap-2 rounded-lg border border-[#D5DFDC] px-3 py-2 text-xs font-semibold text-[#1F443E] disabled:opacity-50"><Download size={15}/> Export agenda backup</button>
